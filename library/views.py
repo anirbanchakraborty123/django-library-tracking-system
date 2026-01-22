@@ -1,7 +1,7 @@
 from rest_framework import viewsets, status
 from rest_framework.response import Response
 from .models import Author, Book, Member, Loan
-from .serializers import AuthorSerializer, BookSerializer, MemberSerializer, LoanSerializer
+from .serializers import AuthorSerializer, BookSerializer, MemberSerializer, LoanSerializer, ExtendDueDaysSerislizer
 from rest_framework.decorators import action
 from django.utils import timezone
 from .tasks import send_loan_notification
@@ -13,6 +13,11 @@ class AuthorViewSet(viewsets.ModelViewSet):
 class BookViewSet(viewsets.ModelViewSet):
     queryset = Book.objects.all()
     serializer_class = BookSerializer
+    
+    def list(self, request, *args, **kwargs):
+        queryset= Book.objects.select_related("author").all()
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
 
     @action(detail=True, methods=['post'])
     def loan(self, request, pk=None):
@@ -52,3 +57,16 @@ class MemberViewSet(viewsets.ModelViewSet):
 class LoanViewSet(viewsets.ModelViewSet):
     queryset = Loan.objects.all()
     serializer_class = LoanSerializer
+    
+    @action(detail=True, methods=['post'])
+    def extend_due_date(self, request, pk=None):
+        serializer= ExtendDueDaysSerislizer(data=request.data)
+        if not serializer.is_valid():
+           return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        loan = self.get_object()
+        if loan.due_date > date.today():
+            return Response({'error': 'Due date still pending'}, status=status.HTTP_400_BAD_REQUEST)
+        loan.due_date += timedelta(days=serializer.validate_data['additional_days'])
+        loan.save() 
+         
+        return Response({'status': 'Due date extended', 'data':serializer.data}, status=status.HTTP_200_OK)                
