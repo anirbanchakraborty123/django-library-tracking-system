@@ -47,5 +47,11 @@ class LoanSerializer(serializers.ModelSerializer):
         fields = ['id', 'book', 'book_id', 'member', 'member_id', 'loan_date', 'due_date','return_date', 'is_returned']
 
 class ExtendDueDaysSerislizer(serializers.Serializer):
-    additional_days= serializer.IntegerField(min_value=1)
+    additional_days= serializers.IntegerField(min_value=1)
     
+class TopActiveMemberSerializer(serializers.ModelSerializer):
+    active_loans = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Member
+        fields = ('id', 'username', 'email', 'active_loans')
