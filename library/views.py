@@ -12,13 +12,10 @@ class AuthorViewSet(viewsets.ModelViewSet):
     serializer_class = AuthorSerializer
 
 class BookViewSet(viewsets.ModelViewSet):
-    queryset = Book.objects.all()
     serializer_class = BookSerializer
     
-    def list(self, request, *args, **kwargs):
-        queryset= Book.objects.select_related("author").all()
-        serializer = self.get_serializer(queryset, many=True)
-        return Response(serializer.data)
+    def get_queryset(self):
+        return Book.objects.select_related("author").all()
 
     @action(detail=True, methods=['post'])
     def loan(self, request, pk=None):

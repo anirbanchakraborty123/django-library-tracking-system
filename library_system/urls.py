@@ -12,4 +12,5 @@ router.register(r'loans', views.LoanViewSet)
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include(router.urls)),
+    path("__debug__/", include("debug_toolbar.urls")),
 ]
